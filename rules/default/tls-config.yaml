@@ -1,0 +1,170 @@
+ruleset:
+  name: pqc-default
+  version: "2026.12.0"
+
+rules:
+  - id: PQC-TLS-001
+    title: "Protocolo TLS legado ou sem TLS 1.3 em configuração"
+    category: tls
+    severity: high
+    confidence: high
+    enabled: true
+    description: >
+      Protocolos TLSv1, TLSv1.1 e SSLv3 são inseguros e TLS 1.2 não suporta os grupos híbridos PQC padronizados (como X25519MLKEM768) do TLS 1.3.
+    remediation: >
+      Configure apenas TLSv1.3 (ou habilite TLSv1.3 como preferencial e remova SSLv3/TLSv1/TLSv1.1).
+    references:
+      - "https://datatracker.ietf.org/doc/html/rfc8446"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: protocol
+      primitive: unknown
+      algorithm: TLS
+      classical_security_level: 112
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.conf"
+        - "**/nginx*"
+        - "**/*.yaml"
+        - "**/*.yml"
+        - "**/*.tf"
+        - "**/*.hcl"
+      patterns:
+        - '(?i)\bssl_protocols\b[^;\n]*(SSLv2|SSLv3|TLSv1(?:\.0|\.1)?\b)'
+        - '(?i)\bssl_protocols\s+TLSv1\.2\s*;'
+      exclude_patterns:
+        - '^\s*#'
+
+  - id: PQC-TLS-002
+    title: "Curva ECDH TLS sem grupo híbrido PQC"
+    category: tls
+    severity: low
+    confidence: medium
+    enabled: true
+    description: >
+      A diretiva ssl_ecdh_curve / ecdh_curves configura apenas curvas clássicas sem incluir um grupo híbrido pós-quântico (ex.: X25519MLKEM768).
+    remediation: >
+      Em OpenSSL 3.5+ / Nginx recente, adicione X25519MLKEM768 à lista de curvas/grupos suportados.
+    references:
+      - "https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: protocol
+      primitive: key-agree
+      algorithm: ECDHE
+      classical_security_level: 128
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.conf"
+        - "**/nginx*"
+        - "**/*.yaml"
+        - "**/*.yml"
+      patterns:
+        - '(?i)\b(ssl_ecdh_curve|ecdh_curves)\b\s+[^;\n]*(prime256v1|secp384r1|X25519)\b'
+      exclude_patterns:
+        - '^\s*#'
+        - '(?i)(MLKEM|KYBER)'
+
+  - id: PQC-TLS-003
+    title: "Versão mínima de TLS antiga em IaC/Kubernetes/Envoy"
+    category: tls
+    severity: medium
+    confidence: medium
+    enabled: true
+    description: >
+      Configuração de versão mínima de TLS anterior a 1.3 reduz a garantia de negociação de troca de chaves híbrida pós-quântica.
+    remediation: >
+      Atualize a versão mínima de TLS para TLS 1.3 onde clientes permitirem, ou habilite perfis compatíveis com TLS 1.3 + PQC.
+    references:
+      - "https://csrc.nist.gov/projects/post-quantum-cryptography"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: protocol
+      primitive: unknown
+      algorithm: TLS-1.2
+      classical_security_level: 128
+      nist_quantum_security_level: 0
+      pqc_status: partial
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.yaml"
+        - "**/*.yml"
+        - "**/*.tf"
+        - "**/*.hcl"
+        - "**/*.json"
+      patterns:
+        - '(?i)(minVersion|tls_minimum_protocol_version|minimum_protocol_version|ssl-protocols)\s*[:=]\s*[''"]?(TLSv1(?:[._][012])?|1\.[012])[''"]?'
+      exclude_patterns:
+        - '^\s*(#|//)'
+
+  - id: PQC-TLS-004
+    title: "Ciphers TLS fracos ou com troca de chaves RSA estática"
+    category: tls
+    severity: high
+    confidence: high
+    enabled: true
+    description: >
+      Ciphers com RC4, 3DES, EXPORT, NULL ou troca de chaves RSA estática não oferecem Forward Secrecy nem resistência pós-quântica.
+    remediation: >
+      Restrinja ssl_ciphers a suítes AEAD modernas com PFS (TLS 1.3 + TLS_AES_256_GCM_SHA384).
+    references:
+      - "https://wiki.mozilla.org/Security/Server_Side_TLS"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: protocol
+      primitive: unknown
+      algorithm: TLS-CipherSuite
+      classical_security_level: 80
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.conf"
+        - "**/nginx*"
+        - "**/*.yaml"
+        - "**/*.yml"
+        - "**/*.tf"
+      patterns:
+        - '(?i)\bssl_ciphers\b[^;\n]*\b(RC4|3DES|DES-CBC|TLS_RSA_WITH_|EXP|NULL)\b'
+      exclude_patterns:
+        - '^\s*#'
+
+  - id: PQC-TLS-005
+    title: "Criptografia de armazenamento/IaC com AES-128 explícito"
+    category: tls
+    severity: medium
+    confidence: medium
+    enabled: true
+    description: >
+      Configuração de criptografia em repouso em IaC especificando algoritmo de 128 bits.
+    remediation: >
+      Use AES256 ou aws:kms (chaves simétricas de 256 bits) para criptografia em repouso.
+    references:
+      - "https://csrc.nist.gov/projects/post-quantum-cryptography"
+    cwe: "CWE-326"
+    crypto:
+      asset_type: algorithm
+      primitive: block-cipher
+      algorithm: AES-128
+      classical_security_level: 128
+      nist_quantum_security_level: 1
+      pqc_status: partial
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.tf"
+        - "**/*.hcl"
+        - "**/*.yaml"
+        - "**/*.yml"
+      patterns:
+        - '(?i)(sse_algorithm|encryption_algorithm)\s*[:=]\s*[''"]AES128[''"]'
+      exclude_patterns:
+        - '^\s*(#|//)'

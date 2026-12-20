@@ -1,0 +1,7 @@
+.git
+target
+*.sarif
+*.cbom.json
+.pqc-baseline.json
+AGENT_PROMPT.md
+SPEC.md

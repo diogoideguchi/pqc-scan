@@ -1,0 +1,42 @@
+name: PQC Readiness Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  pqc-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run pqc-scan (container)
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            ghcr.io/diogoideguchi/pqc-scan:latest \
+            scan . \
+              --format table \
+              --sarif-out pqc-scan.sarif \
+              --cbom-out cbom.json \
+              --fail-on high
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: pqc-scan.sarif
+
+      - name: Upload CycloneDX CBOM artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pqc-cbom
+          path: cbom.json

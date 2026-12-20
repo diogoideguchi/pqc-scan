@@ -1,0 +1,59 @@
+ruleset:
+  name: pqc-default
+  version: "2026.12.0"
+
+rules:
+  - id: PQC-SQL-001
+    title: "Coluna SQL VARCHAR pequena para chave pública, assinatura ou certificado"
+    category: schema
+    severity: low
+    confidence: low
+    enabled: true
+    description: >
+      Chaves públicas e assinaturas pós-quânticas (ex.: ML-KEM-768, ML-DSA-65) são significativamente maiores que ECDSA/Ed25519
+      e frequentemente excedem colunas VARCHAR menores que 2048 caracteres.
+    remediation: >
+      Considere migrar colunas de chaves públicas, assinaturas ou certificados para TEXT ou VARCHAR(>= 4096).
+    references:
+      - "https://csrc.nist.gov/projects/post-quantum-cryptography"
+    cwe: "CWE-131"
+    crypto:
+      asset_type: algorithm
+      primitive: unknown
+      algorithm: PQC-Storage-Schema
+      pqc_status: partial
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.sql"
+      patterns:
+        - '(?i)\b(?:public_key|pub_key|signature|sig|cert|certificate|x509_cert)\w*\s+VARCHAR\s*\(\s*(?:[1-9]\d{0,2}|1\d{3}|20[0-3]\d|204[0-7])\s*\)'
+      exclude_patterns:
+        - '^\s*--'
+
+  - id: PQC-SQL-002
+    title: "Coluna SQL CHAR/VARBINARY pequena para material criptográfico"
+    category: schema
+    severity: low
+    confidence: low
+    enabled: true
+    description: >
+      Colunas CHAR ou VARBINARY com menos de 1024 bytes podem truncar chaves públicas ou assinaturas pós-quânticas (ML-KEM/ML-DSA).
+    remediation: >
+      Considere usar BYTEA / BLOB / VARBINARY(MAX) ou aumentar o limite da coluna para comportar artefatos PQC.
+    references:
+      - "https://csrc.nist.gov/projects/post-quantum-cryptography"
+    cwe: "CWE-131"
+    crypto:
+      asset_type: algorithm
+      primitive: unknown
+      algorithm: PQC-Storage-Schema
+      pqc_status: partial
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.sql"
+      patterns:
+        - '(?i)\b(?:public_key|pub_key|signature|cert|certificate)\w*\s+(?:VARBINARY|BINARY|CHAR)\s*\(\s*(?:[1-9]\d{0,2}|10[01]\d|102[0-3])\s*\)'
+      exclude_patterns:
+        - '^\s*--'

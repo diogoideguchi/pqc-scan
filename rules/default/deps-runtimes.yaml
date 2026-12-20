@@ -1,0 +1,196 @@
+ruleset:
+  name: pqc-default
+  version: "2026.12.0"
+
+rules:
+  - id: PQC-DEP-001
+    title: "OpenSSL anterior à versão 3.5"
+    category: dependency
+    severity: medium
+    confidence: high
+    enabled: true
+    description: >
+      Versões do OpenSSL anteriores a 3.5.0 não trazem suporte nativo padrão a ML-KEM e ML-DSA.
+    remediation: >
+      Atualize o pacote ou imagem base para utilizar OpenSSL >= 3.5.0.
+    references:
+      - "https://www.openssl.org/"
+    cwe: "CWE-1104"
+    crypto:
+      asset_type: library
+      primitive: unknown
+      algorithm: OpenSSL
+      pqc_status: vulnerable
+    match:
+      kind: dep_version
+      ecosystem: openssl
+      package: openssl
+      min_safe_version: "3.5.0"
+
+  - id: PQC-DEP-002
+    title: "Runtime Go anterior à versão 1.24"
+    category: dependency
+    severity: medium
+    confidence: high
+    enabled: true
+    description: >
+      Versões do Go anteriores a 1.24 não possuem suporte nativo a crypto/mlkem e troca híbrida X25519MLKEM768 habilitada por padrão no crypto/tls.
+    remediation: >
+      Atualize o toolchain Go no go.mod e nas imagens de build para >= 1.24.0.
+    references:
+      - "https://go.dev/doc/go1.24"
+    cwe: "CWE-1104"
+    crypto:
+      asset_type: library
+      primitive: kem
+      algorithm: Go-TLS
+      pqc_status: vulnerable
+    match:
+      kind: dep_version
+      ecosystem: go
+      package: go
+      min_safe_version: "1.24.0"
+
+  - id: PQC-DEP-003
+    title: "Biblioteca Python cryptography desatualizada para PQC"
+    category: dependency
+    severity: low
+    confidence: medium
+    enabled: true
+    description: >
+      Versões antigas do pacote Python cryptography não acompanham OpenSSL 3.5+ nem evoluções recentes de PQC.
+    remediation: >
+      Atualize cryptography para >= 44.0.0.
+    references:
+      - "https://cryptography.io/"
+    cwe: "CWE-1104"
+    crypto:
+      asset_type: library
+      primitive: unknown
+      algorithm: cryptography
+      pqc_status: partial
+    match:
+      kind: dep_version
+      ecosystem: pypi
+      package: cryptography
+      min_safe_version: "44.0.0"
+
+  - id: PQC-DEP-004
+    title: "BouncyCastle anterior à versão 1.79"
+    category: dependency
+    severity: medium
+    confidence: high
+    enabled: true
+    description: >
+      Versões do BouncyCastle anteriores a 1.79 não contemplam a versão final padronizada dos algoritmos NIST FIPS 203/204/205 (ML-KEM/ML-DSA/SLH-DSA).
+    remediation: >
+      Atualize BouncyCastle (bcprov-jdk18on) para >= 1.79.0.
+    references:
+      - "https://www.bouncycastle.org/"
+    cwe: "CWE-1104"
+    crypto:
+      asset_type: library
+      primitive: unknown
+      algorithm: BouncyCastle
+      pqc_status: vulnerable
+    match:
+      kind: dep_version
+      ecosystem: maven
+      package: bcprov-jdk18on
+      min_safe_version: "1.79.0"
+
+  - id: PQC-DEP-005
+    title: "Biblioteca npm jsonwebtoken desatualizada"
+    category: dependency
+    severity: low
+    confidence: medium
+    enabled: true
+    description: >
+      Dependência jsonwebtoken antiga pode limitar a migração de algoritmos de assinatura e conter correções de segurança pendentes.
+    remediation: >
+      Atualize jsonwebtoken para >= 9.0.2 e avalie suporte a algoritmos modernos.
+    references:
+      - "https://github.com/auth0/node-jsonwebtoken"
+    cwe: "CWE-1104"
+    crypto:
+      asset_type: library
+      primitive: signature
+      algorithm: JWT
+      pqc_status: partial
+    match:
+      kind: dep_version
+      ecosystem: npm
+      package: jsonwebtoken
+      min_safe_version: "9.0.2"
+
+  - id: PQC-DEP-006
+    title: "Crate Rust rustls anterior a 0.23.20"
+    category: dependency
+    severity: low
+    confidence: medium
+    enabled: true
+    description: >
+      Versões antigas de rustls não possuem o suporte mais recente a troca de chaves híbrida pós-quântica (X25519MLKEM768).
+    remediation: >
+      Atualize rustls para >= 0.23.20 no Cargo.toml.
+    references:
+      - "https://github.com/rustls/rustls"
+    cwe: "CWE-1104"
+    crypto:
+      asset_type: library
+      primitive: kem
+      algorithm: rustls
+      pqc_status: partial
+    match:
+      kind: dep_version
+      ecosystem: cargo
+      package: rustls
+      min_safe_version: "0.23.20"
+
+  - id: PQC-DEP-007
+    title: "Imagem base Alpine antiga em Dockerfile"
+    category: dependency
+    severity: info
+    confidence: low
+    enabled: true
+    description: >
+      Imagens Alpine anteriores a 3.21 trazem bibliotecas criptográficas de sistema (OpenSSL) mais antigas.
+    remediation: >
+      Considere atualizar a imagem base Alpine para >= 3.21 para obter pacotes criptográficos atualizados.
+    references:
+      - "https://alpinelinux.org/releases/"
+    cwe: "CWE-1104"
+    crypto:
+      asset_type: library
+      primitive: unknown
+      algorithm: Alpine-Base
+      pqc_status: unknown
+    match:
+      kind: dep_version
+      ecosystem: docker_base
+      package: alpine
+      min_safe_version: "3.21.0"
+
+  - id: PQC-DEP-008
+    title: "Imagem base Python antiga em Dockerfile"
+    category: dependency
+    severity: info
+    confidence: low
+    enabled: true
+    description: >
+      Imagens base Python anteriores a 3.12 costumam embarcar versões mais antigas de OpenSSL.
+    remediation: >
+      Considere atualizar a imagem base Python para >= 3.12.
+    references:
+      - "https://devguide.python.org/versions/"
+    cwe: "CWE-1104"
+    crypto:
+      asset_type: library
+      primitive: unknown
+      algorithm: Python-Base
+      pqc_status: unknown
+    match:
+      kind: dep_version
+      ecosystem: docker_base
+      package: python
+      min_safe_version: "3.12.0"

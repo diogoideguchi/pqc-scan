@@ -1,0 +1,4 @@
+name: pqc-default
+version: "2026.12.0"
+released: "2026-12-20"
+description: "Default Post-Quantum Cryptography (PQC) readiness ruleset for pqc-scan"

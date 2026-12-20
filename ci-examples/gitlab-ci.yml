@@ -1,0 +1,17 @@
+stages:
+  - security
+
+pqc_scan:
+  stage: security
+  image:
+    name: ghcr.io/diogoideguchi/pqc-scan:latest
+    entrypoint: [""]
+  script:
+    - pqc-scan scan . --format table --sarif-out pqc-scan.sarif --cbom-out cbom.json --fail-on high
+  artifacts:
+    when: always
+    paths:
+      - pqc-scan.sarif
+      - cbom.json
+    reports:
+      cyclonedx: cbom.json

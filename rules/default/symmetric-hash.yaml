@@ -1,0 +1,238 @@
+ruleset:
+  name: pqc-default
+  version: "2026.12.0"
+
+rules:
+  - id: PQC-SYM-001
+    title: "Uso de AES-128 detectado"
+    category: symmetric
+    severity: medium
+    confidence: medium
+    enabled: true
+    description: >
+      O algoritmo de Grover reduz a margem efetiva de segurança de cifras simétricas de 128 bits.
+      Para resiliência pós-quântica de longo prazo, recomenda-se AES-256.
+    remediation: >
+      Migre chaves e modos de operação para AES-256-GCM ou ChaCha20-Poly1305.
+    references:
+      - "https://csrc.nist.gov/projects/post-quantum-cryptography"
+    cwe: "CWE-326"
+    crypto:
+      asset_type: algorithm
+      primitive: block-cipher
+      algorithm: AES-128
+      classical_security_level: 128
+      nist_quantum_security_level: 1
+      pqc_status: partial
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.java"
+        - "**/*.kt"
+        - "**/*.cs"
+        - "**/*.c"
+        - "**/*.h"
+        - "**/*.cpp"
+        - "**/*.yaml"
+        - "**/*.yml"
+        - "**/*.conf"
+        - "**/*.tf"
+      patterns:
+        - '(?i)\b(AES[-_]?128(?:[-_]?(?:GCM|CBC|CTR|CFB|OFB|ECB))?|EVP_aes_128_\w+)\b'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'
+
+  - id: PQC-SYM-002
+    title: "Uso de DES ou 3DES detectado"
+    category: symmetric
+    severity: critical
+    confidence: high
+    enabled: true
+    description: >
+      DES e 3DES possuem tamanho de bloco pequeno (64 bits) e segurança clássica insuficiente, além de não serem adequados à era pós-quântica.
+    remediation: >
+      Substitua imediatamente por AES-256-GCM.
+    references:
+      - "https://csrc.nist.gov/News/2017/Update-to-Current-Use-and-Deprecation-of-TDEA"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: algorithm
+      primitive: block-cipher
+      algorithm: 3DES
+      classical_security_level: 56
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.java"
+        - "**/*.cs"
+        - "**/*.c"
+        - "**/*.h"
+        - "**/*.cpp"
+      patterns:
+        - '(?i)(crypto/des|\bTripleDES\b|\bDESede\b|des-ede3|Cipher\.getInstance\s*\(\s*"DES|EVP_des_|DES_ecb_encrypt)'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'
+
+  - id: PQC-SYM-003
+    title: "Uso de RC4 detectado"
+    category: symmetric
+    severity: critical
+    confidence: high
+    enabled: true
+    description: >
+      RC4 é uma cifra de fluxo quebrada e proibida em protocolos modernos (RFC 7465).
+    remediation: >
+      Remova RC4 e utilize AES-256-GCM ou ChaCha20-Poly1305.
+    references:
+      - "https://datatracker.ietf.org/doc/html/rfc7465"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: algorithm
+      primitive: block-cipher
+      algorithm: RC4
+      classical_security_level: 0
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.java"
+        - "**/*.c"
+        - "**/*.h"
+        - "**/*.cpp"
+      patterns:
+        - '(?i)(crypto/rc4|\bARC4\b|Cipher\.getInstance\s*\(\s*"RC4"|EVP_rc4\b|createCipheriv\s*\(\s*[''"]rc4)'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'
+
+  - id: PQC-SYM-004
+    title: "Uso de AES em modo ECB detectado"
+    category: symmetric
+    severity: high
+    confidence: high
+    enabled: true
+    description: >
+      O modo ECB não oferece confidencialidade semântica pois blocos idênticos geram texto cifrado idêntico.
+    remediation: >
+      Utilize modos autenticados (AEAD) como AES-256-GCM.
+    references:
+      - "https://cwe.mitre.org/data/definitions/327.html"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: algorithm
+      primitive: block-cipher
+      algorithm: AES-ECB
+      classical_security_level: 0
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.java"
+        - "**/*.cs"
+        - "**/*.c"
+        - "**/*.h"
+      patterns:
+        - '(?i)(AES/ECB/|modes\.ECB\s*\(|aes-(?:128|192|256)-ecb|CipherMode\.ECB)'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'
+
+  - id: PQC-HASH-001
+    title: "Uso de MD5 detectado"
+    category: hash
+    severity: high
+    confidence: medium
+    enabled: true
+    description: >
+      MD5 é criptograficamente quebrado contra colisões e inadequado para segurança clássica ou pós-quântica.
+    remediation: >
+      Substitua MD5 por SHA-256, SHA-384 ou SHA-3 (ou Argon2id para senhas).
+    references:
+      - "https://cwe.mitre.org/data/definitions/328.html"
+    cwe: "CWE-328"
+    crypto:
+      asset_type: algorithm
+      primitive: hash
+      algorithm: MD5
+      classical_security_level: 0
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.java"
+        - "**/*.kt"
+        - "**/*.cs"
+        - "**/*.c"
+        - "**/*.h"
+        - "**/*.cpp"
+      patterns:
+        - '(?i)(crypto/md5|hashlib\.md5\s*\(|MessageDigest\.getInstance\s*\(\s*"MD5"|createHash\s*\(\s*[''"]md5[''"]|MD5_Init\b|md5::Md5|MD5\.Create\s*\()'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'
+
+  - id: PQC-HASH-002
+    title: "Uso de SHA-1 detectado"
+    category: hash
+    severity: high
+    confidence: medium
+    enabled: true
+    description: >
+      SHA-1 possui colisões práticas conhecidas (SHAttered) e não deve ser usado para integridade, assinaturas ou derivação de chaves.
+    remediation: >
+      Substitua SHA-1 por SHA-256, SHA-384 ou SHA3-256.
+    references:
+      - "https://csrc.nist.gov/projects/hash-functions"
+    cwe: "CWE-328"
+    crypto:
+      asset_type: algorithm
+      primitive: hash
+      algorithm: SHA-1
+      classical_security_level: 63
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.java"
+        - "**/*.kt"
+        - "**/*.cs"
+        - "**/*.c"
+        - "**/*.h"
+        - "**/*.cpp"
+      patterns:
+        - '(?i)(crypto/sha1|hashlib\.sha1\s*\(|MessageDigest\.getInstance\s*\(\s*"SHA-?1"|createHash\s*\(\s*[''"]sha1[''"]|SHA1_Init\b|sha1::Sha1|SHA1\.Create\s*\()'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'

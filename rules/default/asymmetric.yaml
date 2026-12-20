@@ -1,0 +1,327 @@
+ruleset:
+  name: pqc-default
+  version: "2026.12.0"
+
+rules:
+  - id: PQC-ASYM-001
+    title: "Uso de RSA detectado"
+    category: asymmetric
+    severity: high
+    confidence: medium
+    enabled: true
+    description: >
+      RSA é vulnerável ao algoritmo de Shor em computadores quânticos criptograficamente relevantes.
+      Planeje migração para ML-KEM (troca de chaves) ou ML-DSA/SLH-DSA (assinaturas).
+    remediation: >
+      Para TLS, habilite troca híbrida (ex.: X25519MLKEM768).
+      Para novas assinaturas ou envelopes, avalie ML-DSA ou criptografia simétrica com KMS.
+    references:
+      - "https://csrc.nist.gov/projects/post-quantum-cryptography"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: algorithm
+      primitive: pke
+      algorithm: RSA
+      classical_security_level: 112
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.mjs"
+        - "**/*.cjs"
+        - "**/*.java"
+        - "**/*.kt"
+        - "**/*.cs"
+        - "**/*.c"
+        - "**/*.h"
+        - "**/*.cpp"
+        - "**/*.hpp"
+      exclude_globs:
+        - "**/*_test.go"
+        - "**/*.spec.ts"
+        - "**/*.test.ts"
+      patterns:
+        - '(?i)(crypto/rsa|RSA_generate_key|rsa\.generate_private_key|KeyPairGenerator\.getInstance\s*\(\s*"RSA"|RSA-OAEP|RsaPrivateKey|RsaPublicKey|generateKeyPair\w*\s*\(\s*[''"]rsa[''"]|EVP_PKEY_RSA)'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'
+
+  - id: PQC-ASYM-002
+    title: "Uso de ECDSA detectado"
+    category: asymmetric
+    severity: high
+    confidence: medium
+    enabled: true
+    description: >
+      ECDSA baseia-se no problema do logaritmo discreto em curvas elípticas, vulnerável ao algoritmo de Shor.
+    remediation: >
+      Inventarie o uso de ECDSA e planeje migração para ML-DSA (FIPS 204) ou SLH-DSA (FIPS 205).
+    references:
+      - "https://csrc.nist.gov/pubs/fips/204/final"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: algorithm
+      primitive: signature
+      algorithm: ECDSA
+      classical_security_level: 128
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.java"
+        - "**/*.kt"
+        - "**/*.cs"
+        - "**/*.c"
+        - "**/*.h"
+        - "**/*.cpp"
+      exclude_globs:
+        - "**/*_test.go"
+        - "**/*.spec.ts"
+      patterns:
+        - '(?i)(crypto/ecdsa|ec\.ECDSA|SHA\d+withECDSA|KeyPairGenerator\.getInstance\s*\(\s*"EC"|EC_KEY_new|ECDSA_sign|p256::ecdsa|p384::ecdsa|ecdsa\.GenerateKey|generateKeyPair\w*\s*\(\s*[''"]ec[''"])'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'
+
+  - id: PQC-ASYM-003
+    title: "Uso de ECDH ou Diffie-Hellman clássico detectado"
+    category: asymmetric
+    severity: high
+    confidence: medium
+    enabled: true
+    description: >
+      Trocas de chaves baseadas em ECDH ou DH clássico são vulneráveis a ataques Harvest Now, Decrypt Later (HNDL).
+    remediation: >
+      Migre trocas de chaves para ML-KEM (FIPS 203) ou esquemas híbridos como X25519MLKEM768.
+    references:
+      - "https://csrc.nist.gov/pubs/fips/203/final"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: algorithm
+      primitive: key-agree
+      algorithm: ECDH
+      classical_security_level: 128
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.java"
+        - "**/*.cs"
+        - "**/*.c"
+        - "**/*.h"
+        - "**/*.cpp"
+      exclude_globs:
+        - "**/*_test.go"
+      patterns:
+        - '(?i)(crypto/ecdh|ec\.ECDH|KeyAgreement\.getInstance\s*\(\s*"(?:ECDH|DH)"|createECDH\s*\(|createDiffieHellman\s*\(|x25519_dalek|ECDH_compute_key)'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'
+
+  - id: PQC-ASYM-004
+    title: "Uso de DSA legado detectado"
+    category: asymmetric
+    severity: critical
+    confidence: high
+    enabled: true
+    description: >
+      DSA é obsoleto tanto classicamente quanto no contexto pós-quântico.
+    remediation: >
+      Remova DSA imediatamente e migre para algoritmos modernos e roadmap PQC (ML-DSA).
+    references:
+      - "https://csrc.nist.gov/projects/post-quantum-cryptography"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: algorithm
+      primitive: signature
+      algorithm: DSA
+      classical_security_level: 80
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.java"
+        - "**/*.c"
+        - "**/*.h"
+        - "**/*.cpp"
+      patterns:
+        - '(?i)(crypto/dsa|dsa\.generate_private_key|KeyPairGenerator\.getInstance\s*\(\s*"DSA"|DSA_generate_key|SHA\d+withDSA)'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'
+
+  - id: PQC-ASYM-005
+    title: "JWT assinado com algoritmo assimétrico clássico"
+    category: asymmetric
+    severity: high
+    confidence: medium
+    enabled: true
+    description: >
+      Algoritmos JWT baseados em RSA ou ECDSA (RS256/RS384/RS512/ES256/ES384/ES512/PS256) não são resistentes a ataques quânticos.
+    remediation: >
+      Mantenha inventário dos emissores JWT, limite TTL de tokens e planeje suporte a assinaturas PQC ou HMAC-SHA-256/512 em contextos simétricos internos.
+    references:
+      - "https://datatracker.ietf.org/wg/jose/about/"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: algorithm
+      primitive: signature
+      algorithm: JWT-Asymmetric
+      classical_security_level: 112
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.java"
+        - "**/*.kt"
+        - "**/*.cs"
+        - "**/*.yaml"
+        - "**/*.yml"
+        - "**/*.json"
+      exclude_globs:
+        - "**/*_test.go"
+        - "**/*.spec.ts"
+      patterns:
+        - '[''"](RS256|RS384|RS512|ES256|ES384|ES512|PS256|PS384|PS512)[''"]'
+        - '\bSigningMethod(RS256|RS384|RS512|ES256|ES384|ES512|PS256|PS384|PS512)\b'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'
+
+  - id: PQC-ASYM-006
+    title: "Uso de KMS com algoritmo RSA/ECC assimétrico clássico"
+    category: asymmetric
+    severity: high
+    confidence: high
+    enabled: true
+    description: >
+      Chaves e operações KMS usando RSAES_OAEP, RSA_2048/3072/4096 ou ECC_NIST_* não oferecem resistência pós-quântica.
+    remediation: >
+      Prefira chaves simétricas KMS (SYMMETRIC_DEFAULT / AES-256) para envelope encryption ou acompanhe o suporte PQC do provedor KMS.
+    references:
+      - "https://docs.aws.amazon.com/kms/latest/developerguide/pqc.html"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: algorithm
+      primitive: pke
+      algorithm: KMS-RSA-ECC
+      classical_security_level: 112
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.java"
+        - "**/*.tf"
+        - "**/*.yaml"
+        - "**/*.yml"
+        - "**/*.json"
+      patterns:
+        - '\b(RSAES_OAEP_SHA_1|RSAES_OAEP_SHA_256|RSA_2048|RSA_3072|RSA_4096|ECC_NIST_P256|ECC_NIST_P384|ECC_NIST_P521|RSASSA_PSS_SHA_256|RSASSA_PKCS1_V1_5_SHA_256)\b'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'
+
+  - id: PQC-ASYM-007
+    title: "Uso de Ed25519 / Ed448 detectado"
+    category: asymmetric
+    severity: medium
+    confidence: medium
+    enabled: true
+    description: >
+      Ed25519 e Ed448 são seguros contra ataques clássicos, mas permanecem vulneráveis ao algoritmo de Shor em computadores quânticos.
+    remediation: >
+      Registre no CBOM e planeje migração futura para ML-DSA ou SLH-DSA conforme maturidade do ecossistema.
+    references:
+      - "https://csrc.nist.gov/pubs/fips/204/final"
+    cwe: "CWE-327"
+    crypto:
+      asset_type: algorithm
+      primitive: signature
+      algorithm: Ed25519
+      classical_security_level: 128
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.java"
+        - "**/*.c"
+        - "**/*.h"
+      exclude_globs:
+        - "**/*_test.go"
+      patterns:
+        - '(?i)(crypto/ed25519|Ed25519PrivateKey|ed25519_dalek|KeyPairGenerator\.getInstance\s*\(\s*"Ed25519"|KeyPairGenerator\.getInstance\s*\(\s*"Ed448")'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'
+
+  - id: PQC-ASYM-008
+    title: "RSA com padding PKCS#1 v1.5 detectado"
+    category: asymmetric
+    severity: critical
+    confidence: high
+    enabled: true
+    description: >
+      RSA PKCS#1 v1.5 é vulnerável a ataques clássicos de oráculo de padding (Bleichenbacher) além da vulnerabilidade quântica do RSA.
+    remediation: >
+      Substitua imediatamente por criptografia autenticada simétrica (AES-256-GCM) ou esquemas KEM modernos.
+    references:
+      - "https://cwe.mitre.org/data/definitions/780.html"
+    cwe: "CWE-780"
+    crypto:
+      asset_type: algorithm
+      primitive: pke
+      algorithm: RSA-PKCS1v15
+      classical_security_level: 80
+      nist_quantum_security_level: 0
+      pqc_status: vulnerable
+    match:
+      kind: regex
+      file_globs:
+        - "**/*.go"
+        - "**/*.py"
+        - "**/*.rs"
+        - "**/*.js"
+        - "**/*.ts"
+        - "**/*.java"
+        - "**/*.c"
+        - "**/*.h"
+        - "**/*.cpp"
+      patterns:
+        - '(?i)(EncryptPKCS1v15|DecryptPKCS1v15|RSA/ECB/PKCS1Padding|padding\.PKCS1v15|RSA_PKCS1_PADDING)'
+      exclude_patterns:
+        - '^\s*(//|#|/\*|\*)'
