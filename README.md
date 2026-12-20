@@ -17,6 +17,35 @@ Projetado para rodar **100% offline** em terminais Linux, **GitHub Actions** e *
 
 ---
 
+## Linguagens e Formatos Suportados
+
+| Frente | Linguagens / Formatos | Extensões / Arquivos | Engine |
+|---|---|---|---|
+| **Código-fonte (padrão)** | Go, Python, Rust, JavaScript, TypeScript, Java, Kotlin, C#, C, C++ | `.go`, `.py`, `.rs`, `.js`, `.ts`, `.mjs`, `.cjs`, `.java`, `.kt`, `.cs`, `.c`, `.h`, `.cpp`, `.hpp` | Regex multi-padrão + filtros de contexto + supressão inline |
+| **Código-fonte (AST opcional)** | Go, Python *(extensível via `tree-sitter`)* | `.go`, `.py` | `AstScanner` (`--features ast`) |
+| **TLS & IaC** | Nginx, Envoy, Kubernetes, Helm, Terraform/HCL | `*.conf`, `nginx*`, `.yaml`, `.yml`, `.tf`, `.hcl`, `.json` | Regex + filtros de contexto |
+| **Banco de Dados (Schemas)** | SQL migrations | `.sql` | Heurísticas de tamanho de coluna |
+| **Dependências & Containers** | Docker, Go, Rust, Node.js, Python, Java (Maven) | `Dockerfile*`, `*.Dockerfile`, `go.mod`, `Cargo.toml`, `package.json`, `*requirements*.txt`, `pom.xml` | Parsers estruturados + comparação `semver` |
+| **Certificados & Chaves** | X.509 (PEM/DER), chaves públicas SPKI / PKCS#1 | `.pem`, `.crt`, `.cer`, `.der`, `.pub` | Rust puro (`pem` + `x509-parser`) |
+
+---
+
+## Classificação de Severidade (`CRITICAL` a `INFO`)
+
+Cada achado recebe uma severidade de acordo com o risco criptográfico imediato e o impacto na transição pós-quântica (PQC):
+
+| Severidade | Nível SARIF | Critério | Exemplos de Achados |
+|---|---|---|---|
+| **`CRITICAL`** | `error` | Algoritmos **já quebrados classicamente** ou com falha grave imediata (além de vulneráveis a PQC). Prioridade máxima de remoção. | DES / 3DES (`PQC-SYM-002`), RC4 (`PQC-SYM-003`), DSA legado (`PQC-ASYM-004`), RSA PKCS#1 v1.5 (`PQC-ASYM-008`), geração de chave RSA < 2048 bits via AST (`PQC-AST-001`). |
+| **`HIGH`** | `error` | Criptografia assimétrica clássica vulnerável ao algoritmo de Shor / ataques *Harvest Now, Decrypt Later* (HNDL), hashes quebrados ou TLS legado. | RSA, ECDSA, ECDH/DH (`PQC-ASYM-001..003`), JWT `RS256`/`ES256`/`PS256` (`PQC-ASYM-005`), KMS RSA/ECC (`PQC-ASYM-006`), AES-ECB (`PQC-SYM-004`), MD5/SHA-1 (`PQC-HASH-001..002`), `ssl_protocols` legado/sem TLS 1.3 (`PQC-TLS-001`), certificados RSA/ECDSA (`PQC-CERT-001..002`). |
+| **`MEDIUM`** | `warning` | Criptografia segura classicamente hoje, mas com **margem pós-quântica reduzida** (algoritmo de Grover) ou runtimes/bibliotecas sem suporte nativo a PQC. | AES-128 (`PQC-SYM-001`), Ed25519/Ed448/X25519 (`PQC-ASYM-007`, `PQC-CERT-003`), certificado expirado (`PQC-CERT-004`), TLS mínimo `1.2` em IaC (`PQC-TLS-003`), OpenSSL < 3.5 (`PQC-DEP-001`), Go < 1.24 (`PQC-DEP-002`), BouncyCastle < 1.79 (`PQC-DEP-004`). |
+| **`LOW`** | `note` | Itens de **preparação estrutural** e higiene de migração para acomodar artefatos PQC maiores ou habilitar negociação híbrida. | `ssl_ecdh_curve` sem `X25519MLKEM768` (`PQC-TLS-002`), colunas SQL `VARCHAR(<2048)` ou `VARBINARY(<1024)` para chaves/assinaturas (`PQC-SQL-001..002`), versões antigas de `cryptography`, `jsonwebtoken` e `rustls` (`PQC-DEP-003/005/006`). |
+| **`INFO`** | `note` | Sinais puramente **informativos** para inventário (CBOM) e planejamento de atualização de base. | Imagens base antigas em Dockerfile, como `alpine < 3.21` (`PQC-DEP-007`) ou `python < 3.12` (`PQC-DEP-008`). |
+
+> **Customização em CI:** use `--fail-on <critical|high|medium|low|none>` para definir a partir de qual nível o pipeline retorna exit code `1`, `--min-severity` para filtrar o que aparece no relatório, e `[rules.severity_overrides]` no `pqc-scan.toml` para ajustar a severidade de regras específicas conforme a política da sua organização.
+
+---
+
 ## Build
 
 ### Pré-requisitos
